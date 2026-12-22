@@ -1,0 +1,7 @@
+ticket_category,tickets,rated_tickets,avg_csat,pct_satisfied_4_5,pct_detractor_1_2,avg_frt_min
+Bug / Defect,174,161,2.52,13.0,49.7,59.4
+Performance & Reliability,80,76,2.54,17.1,52.6,54.5
+Account & Access,71,65,3.74,64.6,6.2,21.5
+Billing & Subscription,65,60,3.83,71.7,1.7,22.0
+How-To / Product Usage,63,56,4.14,76.8,0.0,15.3
+Feature Request,47,43,4.21,88.4,0.0,33.7

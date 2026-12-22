@@ -1,0 +1,8 @@
+tag,tickets,pct_of_bug_tickets,avg_frt_min,avg_csat,open_tickets,sep_tickets,oct_tickets,nov_tickets,oct_to_nov_pct
+webhook-retry-storm,81,31.9,73.5,2.2,7,26,19,36,89.5
+csv-export-timeout,76,29.9,62.5,2.35,5,22,33,21,-36.4
+dashboard-slow-load,42,16.5,43.7,2.97,4,14,22,6,-72.7
+sso-login-loop,37,14.6,63.5,2.42,1,8,15,14,-6.7
+mobile-push-delay,35,13.8,38.5,2.59,1,16,12,7,-41.7
+api-401-key-expiry,23,9.1,32.0,3.36,1,9,4,10,150.0
+billing-invoice-dup,11,4.3,52.0,2.8,1,5,4,2,-50.0
