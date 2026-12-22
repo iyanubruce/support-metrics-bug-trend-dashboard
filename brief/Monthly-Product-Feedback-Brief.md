@@ -1,60 +1,64 @@
-# Monthly Product Feedback Brief — November 2026
+# Monthly Product Feedback Brief — December 2025
 
 **To:** Product & Engineering Leadership  
 **From:** Customer Support (Tier 2)  
-**Re:** Top 3 recurring bugs to prioritize based on Sep–Nov 2026 ticket data  
-**Data:** 500 tickets (`data/support_tickets.csv`), SQLite metrics in `results/`, dashboard in `looker_studio/dashboard-preview.html`
+**Re:** Top 3 recurring bugs to prioritize based on December 2025 and full-year ticket data  
+**Data:** 100,000 tickets (`data/raw/synthetic-it-support-tickets.zip`, Jan 2022 – Dec 2025); SQL in `queries/`, outputs in `results/`, dashboard in `looker_studio/dashboard-preview.html`
 
 ---
 
 ## Executive summary
 
-November volume was steady (**174 tickets**, +2.4% vs. October), but support quality slipped: **25.3% of tickets breached the 60-minute first-response SLA** (up from 19.4% in October), and **Nov CSAT averaged 3.20** with only 42.6% of rated responses at 4–5. The drag is concentrated in two categories — **Bug / Defect** and **Performance & Reliability** — which together account for **254 of 500 tickets (50.8%)**, average **CSAT 2.52 / 2.54**, and **43.7% / 33.8% SLA breach rates**. Healthy categories (How-To 4.14, Feature Request 4.21, Billing 3.83, Account 3.74) are not the problem.
+December volume was steady — **2,129 tickets** (+0.7% vs. November) — and support quality held: **FRT SLA attainment 93.2%** (+0.3 pp), average first response **275 min** (−24 min), **CSAT 3.23** (+0.05), and backlog **39.5%** (−0.9 pp). Bug-category tickets rose slightly to **273** (12.8% of December volume, +13 vs. November) out of **3,146 bug tickets in 2025** and **12,349 across the full 2022–2025 dataset**.
 
-**Recommendation:** Engineering should take the three bug tags below in order. Together they represent **194 of 254 bug tickets (76.4%)** and almost all of the November SLA deterioration.
+The structural drag is concentrated in four severe issue types: **security_concern (CSAT 2.80), account_access (2.81), performance (2.82), and billing_problem (2.83)**. Only ~27–28% of their rated responses are satisfied (4–5), versus **~60%** for how_to (3.74) and feature_request (3.72). Those four categories cover 49,962 tickets (50.0% of all volume).
+
+**Recommendation:** Engineering should take the three bug clusters below in order. They account for **12,349 of 12,349 bug tickets (100%)** — every bug ticket maps to one of the three symptom tags — and together represent **273 of December's bug tickets (100%)**.
 
 ## Top 3 bugs to prioritize
 
-| Rank | Bug tag | Tickets (% of bug tickets) | Monthly trend (Sep → Oct → Nov) | Avg FRT | Avg CSAT | Open | Priority score |
-| ---: | --- | --- | --- | ---: | ---: | ---: | ---: |
-| **1** | `webhook-retry-storm` | **81 (31.9%)** | 26 → 19 → **36** (**+89.5%** MoM) | 73.5 min | **2.20** | 7 | **574.7** |
-| **2** | `csv-export-timeout` | **76 (29.9%)** | 22 → 33 → 21 (−36.4% MoM) | 62.5 min | 2.35 | 5 | **330.0** |
-| **3** | `sso-login-loop` | **37 (14.6%)** | 8 → 15 → 14 (−6.7% MoM) | **63.5 min** | **2.42** | 1 | **197.8** |
+| Rank | Bug tag | Tickets (% of bug tickets) | Dec vs Nov 2025 | Avg FRT | Avg CSAT | Backlog | Reopen | BPI |
+| ---: | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **1** | `data-not-saving` | **4,186 (33.9%)** | 90 → **97** (+7.8%) | 289 min | 3.43 | 1,686 (40.3%) | 5.0% | **58.7** |
+| **2** | `error-on-click` | **4,158 (33.7%)** | 90 → **93** (+3.3%) | 283 min | 3.42 | 1,653 (39.8%) | **5.3%** | **58.6** |
+| **3** | `app-crash` | **4,005 (32.4%)** | 80 → **83** (+3.8%) | **295 min** | 3.43 | 1,582 (39.5%) | 4.8% | **56.4** |
 
-*Priority score = `(2 × Nov tickets + 0.25 × total tickets) × (5 − avg CSAT) × (1 + avg FRT / 60)` — SQL in `queries/06_engineering_priority_score.sql`. It weights current-month volume, dissatisfaction, and response delay.*
+*BPI (Bug Priority Index, 0–100) = 40% relative volume + 20% high/urgent share + 20% backlog share + 10% reopen rate + 10% dissatisfaction (1 − % satisfied CSAT 4–5). SQL: [`queries/06_engineering_priority_score.sql`](../queries/06_engineering_priority_score.sql).*
 
-### 1. `webhook-retry-storm` — clear regression, fastest-growing impact
-- **What customers report:** after the v2.4 release, webhook endpoints receive the same event repeatedly and customer queues back up.
-- **Why it's #1:** volume nearly doubled month-over-month (19 → 36), it has the worst CSAT (2.20) and slowest first response (73.5 min) of any tag, and 7 tickets remain open.
-- **Ask:** confirm whether v2.4 changed retry scheduling or delivery concurrency; ship a replay-safe backoff/idempotency fix and share a repro window with Support so we can proactively contact affected accounts.
+### 1. `data-not-saving` — largest and fastest-growing bug cluster
+- **What customers report:** “The {product area} feature is not saving my changes.”
+- **Why it's #1:** most frequent bug tag (4,186 tickets, 33.9%), largest open backlog (1,686; 40.3%), and December volume rose 7.8% month-over-month while every other tag grew <4%. Most affected areas: **billing (647)**, **data-export (627)**, **mobile-app (608)**, **api-integration (602)**. CSAT 3.43; 48.8% satisfied.
+- **Ask:** add client-side dirty-state detection with autosave/retry and an explicit “saved” confirmation; audit persistence failures on billing and data-export first. Support will publish a “save before navigating” workaround and a known-issue note.
 
-### 2. `csv-export-timeout` — high volume and low CSAT even as volume falls
-- **What customers report:** exports above ~50k rows fail with a gateway timeout after about two minutes.
-- **Why it's #2:** still the second-largest bug driver (76 tickets, 29.9%) with 2.35 CSAT and 5 open tickets. The −36.4% November decline suggests mitigation is helping, but customers are still blocked on large exports.
-- **Ask:** finish moving large exports to an async job (queued export → email/download link) and give Support a documented workaround (date-range splitting or row limit) to publish in the help center.
+### 2. `error-on-click` — highest severity and reopen rate
+- **What customers report:** an error message appears when clicking a section/module.
+- **Why it's #2:** 4,158 tickets (33.7%), the **highest high/urgent share (26.3%)** and **highest reopen rate (5.3%)** of the three tags, with 1,653 backlog tickets (39.8%). Most affected areas: **notifications (613)**, **billing (612)**, **mobile-app (601)**, **login-auth (601)**.
+- **Ask:** replace generic error toasts with an actionable error code, a retry action, and a help-center link; add error-boundary telemetry keyed by product area/section so Support can separate one bug from seven symptoms.
 
-### 3. `sso-login-loop` — persistent, high-effort, low satisfaction
-- **What customers report:** Okta SAML users bounce between the identity provider and the login screen after identity-setting changes.
-- **Why it's #3:** 37 tickets (14.6%), 2.42 CSAT, and the second-slowest FRT at 63.5 min. Volume jumped from 8 in September to 14–15 in Oct/Nov and has not returned to baseline.
-- **Ask:** add a pre-save SAML configuration validator (ACS URL / audience / clock skew) and better error messaging on the redirect callback so customers can self-diagnose.
+### 3. `app-crash` — slowest response, broad surface area
+- **What customers report:** the page/app keeps crashing whenever a section is opened.
+- **Why it's #3:** 4,005 tickets (32.4%), **slowest average first response (295 min)**, 1,582 backlog tickets (39.5%), CSAT 3.43. Most affected areas: **notifications (615)**, **data-export (592)**, **analytics-dashboard (585)**, **api-integration (574)**.
+- **Ask:** ship crash-free-session telemetry by product area and release; prioritize crash traces in notifications and data-export; add a safe-mode fallback so a crashed section does not block the rest of the workspace.
 
 ## Supporting signals
 
-- **First Response Time:** overall avg **40.4 min**, median **32 min**, P90 **78 min**, **21.2%** over the 60-minute SLA. Bug/Defect and Performance tickets drive the tail.
-- **CSAT by category (lowest first):** Bug / Defect 2.52, Performance & Reliability 2.54, Account & Access 3.74, Billing & Subscription 3.83, How-To 4.14, Feature Request 4.21.
-- **Other tags to watch:** `dashboard-slow-load` (42 tickets, falling 22 → 6 in Nov) and `mobile-push-delay` (35 tickets, 16 → 7). `api-401-key-expiry` rose to 10 in Nov from 4 in Oct — likely related to key-rotation communications rather than a product bug; Support will handle with a proactive email.
-- **Open tickets:** 39 tickets remain open overall (19 created in Sep, 8 in Oct, 12 in Nov); 7 of them are tagged `webhook-retry-storm`, the largest open-tag backlog.
+- **First Response Time (modeled*):** overall avg **289 min (4.8h)**, median **188 min**, P90 **656 min**; **FRT SLA attainment 93.6%** (breach 6.4%). Weak spot is the shortest target: **urgent attainment 80.8%** (19.2% breach; target 30 min) and high 89.3% (target 2h) vs. medium 94.5% and low 96.7%. By plan: standard 92.6%, gold 94.7%, platinum 97.0%.
+- **CSAT by issue type (rated responses, 70.1% response rate):** security_concern **2.80**, account_access **2.81**, performance **2.82**, billing_problem **2.83**, bug **3.43**, other **3.44**, feature_request **3.72**, how_to **3.74** (overall 3.20; 41.3% satisfied, 29.5% detractors).
+- **CSAT by product area:** tight band **3.16–3.23** (`analytics_dashboard` lowest at 3.16; `mobile_app` highest at 3.23) — issue type is the sharper lens than surface area.
+- **Backlog & resolution:** 39,887 tickets (39.9%) are open/in-progress/on-hold; **10,027 are high/urgent**. Median resolution time (resolved tickets): urgent **4.9h**, high **14.7h**, medium **29.8h**, low **45.5h**.
+- **Reopens:** ~5% overall, essentially flat across issue types (4.8%–5.3%) — not a differentiator except as a tiebreaker for `error-on-click`.
 
 ## What Support will do
 
-1. Publish a status/known-issue note for webhook retries and a self-serve CSV export workaround.
-2. Proactively contact accounts with open tickets on the top 3 tags within one business day of this brief.
-3. Add a weekly tag-trend check to the support dashboard and flag any tag growing >30% week-over-week.
+1. Publish known-issue notes for the top 3 bug tags with workarounds and a feedback thread.
+2. Proactively contact accounts with open high/urgent tickets (10,027 tickets) and open tickets tagged with the top 3 bugs.
+3. Run a weekly BPI + tag-trend review; flag any tag growing >20% week-over-week or any urgent FRT attainment drop below 80%.
+4. Add product-area breakdowns to the weekly support stand-up so engineering gets reproduction context with every escalation.
 
 ## Next check-in
 
-Review the first two weeks of December data on **January 6, 2027** to confirm whether `webhook-retry-storm` volume and November's 25.3% SLA breach rate are trending down.
+Review the first two weeks of January 2026 data on **January 15, 2026** to confirm whether `data-not-saving` volume and the 80.8% urgent FRT attainment are improving.
 
 ---
 
-*Dataset note: synthetic 500-ticket sample modeled on the CC0 Kaggle Customer Support Ticket Dataset schema (Sep 1 – Nov 30, 2026). All figures are reproducible via `python3 scripts/generate_dataset.py && python3 scripts/load_sqlite.py && python3 scripts/run_queries.py`.*
+*\*Method & dataset notes: Synthetic IT support tickets from Kaggle (`ahsanneural/synthetic-it-support-tickets`, CC BY 4.0; 100,000 rows, 2022-01-01 → 2025-12-30). Because the raw CSV contains no reply timestamp, FRT is **modeled** with a documented seeded log-normal model by priority and SLA plan (`docs/methodology.md`). Bug tags are derived from `issue_type = 'bug'` + `initial_message` keywords. The source is synthetic and near-uniform across product areas, so tag differences are small (BPI 58.7 vs 58.6 vs 56.4) — treat this brief as a demonstration of the reporting workflow; validate the same queries against production helpdesk data before making roadmap commitments. Raw `csat_score = 0` means “not rated” (29.9% of rows) and is excluded from CSAT averages.*

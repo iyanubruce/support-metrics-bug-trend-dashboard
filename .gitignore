@@ -4,3 +4,10 @@ __pycache__/
 .env
 node_modules/
 *.log
+data/raw/*.csv
+data/support_tickets.csv
+data/postgres_import_tickets.csv
+*.tmp
+data/looker_tickets.csv
+db/support_metrics.db
+data/postgres_import/

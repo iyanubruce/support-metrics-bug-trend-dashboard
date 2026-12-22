@@ -1,28 +1,31 @@
--- 03. Top recurring bug tags with quality impact and monthly trend.
--- Uses the normalized ticket_tags table (one row per ticket/tag pair), so a
--- ticket with multiple tags contributes to each tag's count.
-WITH bug_ticket_counts AS (
-    SELECT COUNT(DISTINCT tt.ticket_id) AS total_bug_tickets
-    FROM ticket_tags tt
-    JOIN tickets t ON t.ticket_id = tt.ticket_id
-    WHERE t.ticket_category IN ('Bug / Defect', 'Performance & Reliability')
+-- 03. Top recurring bug tags (issue_type = 'bug') with quality and backlog impact.
+-- "Bug tags" are symptom tags derived from the customer's initial message:
+--   not saving -> data-not-saving, crashing -> app-crash, error message -> error-on-click.
+-- ticket_tags is normalized (one row per ticket/tag), so joins stay simple and accurate.
+WITH bug_base AS (
+    SELECT * FROM v_ticket_metrics WHERE issue_type = 'bug'
+),
+tagged AS (
+    SELECT tt.tag, b.*
+    FROM bug_base b
+    JOIN ticket_tags tt ON tt.ticket_id = b.ticket_id AND tt.tag_type = 'symptom'
+),
+totals AS (
+    SELECT COUNT(*) AS total_bug_tickets FROM bug_base
 )
 SELECT
-    tt.tag,
+    g.tag,
     COUNT(*) AS tickets,
-    ROUND(100.0 * COUNT(*) / btc.total_bug_tickets, 1) AS pct_of_bug_tickets,
-    ROUND(AVG((julianday(t.first_response_at) - julianday(t.ticket_created_at)) * 1440.0), 1) AS avg_frt_min,
-    ROUND(AVG(t.csat_rating), 2) AS avg_csat,
-    SUM(CASE WHEN t.ticket_status = 'Open' THEN 1 ELSE 0 END) AS open_tickets,
-    SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-09' THEN 1 ELSE 0 END) AS sep_tickets,
-    SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-10' THEN 1 ELSE 0 END) AS oct_tickets,
-    SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-11' THEN 1 ELSE 0 END) AS nov_tickets,
-    ROUND(100.0 * (
-        SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-11' THEN 1 ELSE 0 END) -
-        SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-10' THEN 1 ELSE 0 END)
-    ) / NULLIF(SUM(CASE WHEN substr(t.ticket_created_at, 1, 7) = '2026-10' THEN 1 ELSE 0 END), 0), 1) AS oct_to_nov_pct
-FROM ticket_tags tt
-JOIN tickets t ON t.ticket_id = tt.ticket_id
-CROSS JOIN bug_ticket_counts btc
-GROUP BY tt.tag
+    ROUND(100.0 * COUNT(*) / t.total_bug_tickets, 1) AS pct_of_bug_tickets,
+    ROUND(AVG(g.first_response_minutes), 1) AS avg_frt_min,
+    ROUND(100.0 * AVG(g.frt_sla_met), 1) AS frt_sla_attainment_pct,
+    ROUND(AVG(g.csat_rating), 2) AS avg_csat,
+    ROUND(100.0 * AVG(g.is_satisfied), 1) AS pct_satisfied_4_5,
+    ROUND(100.0 * AVG(g.is_high_urgent), 1) AS pct_high_urgent,
+    SUM(g.is_backlog) AS backlog_tickets,
+    ROUND(100.0 * AVG(g.is_backlog), 1) AS pct_backlog,
+    ROUND(100.0 * AVG(g.reopened), 1) AS pct_reopened
+FROM tagged g
+CROSS JOIN totals t
+GROUP BY g.tag
 ORDER BY tickets DESC;

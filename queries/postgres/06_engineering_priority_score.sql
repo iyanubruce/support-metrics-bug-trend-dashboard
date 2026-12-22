@@ -1,25 +1,72 @@
--- PostgreSQL / Supabase equivalent of queries/06_engineering_priority_score.sql
-WITH per_tag AS (
+-- 06 (PostgreSQL / Supabase). Bug Priority Index (BPI, 0-100).
+-- Weights: 40% relative volume, 20% high/urgent share, 20% backlog share,
+-- 10% reopen rate, 10% dissatisfaction (1 - % satisfied CSAT 4-5).
+WITH bounds AS (
     SELECT
-        tt.tag,
+        MAX(month) AS latest_month,
+        to_char((MAX(month) || '-01')::date - interval '1 month', 'YYYY-MM') AS prev_month
+    FROM v_ticket_metrics
+),
+bug_base AS (
+    SELECT * FROM v_ticket_metrics WHERE issue_type = 'bug'
+),
+tagged AS (
+    SELECT tt.tag, b.*
+    FROM bug_base b
+    JOIN ticket_tags tt ON tt.ticket_id = b.ticket_id AND tt.tag_type = 'symptom'
+),
+totals AS (
+    SELECT COUNT(*) AS total_bug_tickets FROM bug_base
+),
+per_tag AS (
+    SELECT
+        g.tag,
         COUNT(*) AS tickets,
-        ROUND(AVG(t.csat_rating)::numeric, 2) AS avg_csat,
-        ROUND(AVG(EXTRACT(EPOCH FROM (t.first_response_at - t.ticket_created_at)) / 60.0)::numeric, 1) AS avg_frt_min,
-        COUNT(*) FILTER (WHERE t.ticket_status = 'Open') AS open_tickets,
-        COUNT(*) FILTER (WHERE to_char(t.ticket_created_at AT TIME ZONE 'UTC', 'YYYY-MM') = '2026-10') AS oct_tickets,
-        COUNT(*) FILTER (WHERE to_char(t.ticket_created_at AT TIME ZONE 'UTC', 'YYYY-MM') = '2026-11') AS nov_tickets
-    FROM ticket_tags tt
-    JOIN tickets t ON t.ticket_id = tt.ticket_id
-    GROUP BY tt.tag
+        ROUND(100.0 * COUNT(*) / t.total_bug_tickets, 1) AS pct_of_bug_tickets,
+        SUM(CASE WHEN g.month = (SELECT latest_month FROM bounds) THEN 1 ELSE 0 END) AS latest_month_tickets,
+        SUM(CASE WHEN g.month = (SELECT prev_month FROM bounds) THEN 1 ELSE 0 END) AS prev_month_tickets,
+        ROUND(100.0 * (
+            SUM(CASE WHEN g.month = (SELECT latest_month FROM bounds) THEN 1 ELSE 0 END) -
+            SUM(CASE WHEN g.month = (SELECT prev_month FROM bounds) THEN 1 ELSE 0 END)
+        ) / NULLIF(SUM(CASE WHEN g.month = (SELECT prev_month FROM bounds) THEN 1 ELSE 0 END), 0), 1) AS latest_mom_pct,
+        ROUND(AVG(g.first_response_minutes)::numeric, 1) AS avg_frt_min,
+        ROUND(AVG(g.csat_rating)::numeric, 2) AS avg_csat,
+        ROUND(100.0 * AVG(g.is_satisfied)::numeric, 1) AS pct_satisfied_4_5,
+        ROUND(100.0 * AVG(g.is_high_urgent)::numeric, 1) AS pct_high_urgent,
+        SUM(g.is_backlog) AS backlog_tickets,
+        ROUND(100.0 * AVG(g.is_backlog)::numeric, 1) AS pct_backlog,
+        ROUND(100.0 * AVG(g.reopened)::numeric, 1) AS pct_reopened
+    FROM tagged g
+    CROSS JOIN totals t
+    GROUP BY g.tag
+),
+scored AS (
+    SELECT
+        *,
+        ROUND(100.0 * (
+            0.40 * (tickets * 1.0 / MAX(tickets) OVER ())
+            + 0.20 * (pct_high_urgent / 100.0)
+            + 0.20 * (pct_backlog / 100.0)
+            + 0.10 * (pct_reopened / 100.0)
+            + 0.10 * (1.0 - pct_satisfied_4_5 / 100.0)
+        )::numeric, 1) AS priority_score
+    FROM per_tag
 )
 SELECT
+    ROW_NUMBER() OVER (ORDER BY priority_score DESC, tickets DESC) AS rank,
     tag,
     tickets,
-    nov_tickets,
-    oct_tickets,
-    open_tickets,
-    avg_csat,
+    pct_of_bug_tickets,
+    latest_month_tickets,
+    prev_month_tickets,
+    latest_mom_pct,
     avg_frt_min,
-    ROUND((2.0 * nov_tickets + 0.25 * tickets) * (5.0 - avg_csat) * (1.0 + avg_frt_min / 60.0), 1) AS priority_score
-FROM per_tag
-ORDER BY priority_score DESC;
+    avg_csat,
+    pct_satisfied_4_5,
+    pct_high_urgent,
+    backlog_tickets,
+    pct_backlog,
+    pct_reopened,
+    priority_score
+FROM scored
+ORDER BY priority_score DESC, tickets DESC;

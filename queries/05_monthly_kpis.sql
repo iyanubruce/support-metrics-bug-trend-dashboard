@@ -1,23 +1,21 @@
--- 05. Monthly headline KPIs (for Looker Studio scorecards and trend line).
--- FRT is rounded to 2 decimals before the SLA comparison because SQLite's
--- julianday() uses floating point and can report exactly-60-minute tickets as
--- 60.0000000001, which would falsely count as a breach.
-WITH base AS (
-    SELECT
-        substr(ticket_created_at, 1, 7) AS month,
-        csat_rating,
-        ticket_status,
-        ROUND((julianday(first_response_at) - julianday(ticket_created_at)) * 1440.0, 2) AS frt_min
-    FROM tickets
-)
+-- 05. Monthly headline KPIs across the full dataset (Jan 2022 - Dec 2025).
+-- Used for scorecards and monthly trend lines in the dashboard.
+-- Notes: csat_rating is NULL when csat_score = 0 (not rated), so CSAT averages
+-- exclude unrated tickets; is_backlog = status in (open, in_progress, on_hold).
 SELECT
     month,
     COUNT(*) AS tickets,
-    ROUND(AVG(frt_min), 1) AS avg_frt_min,
-    ROUND(100.0 * SUM(CASE WHEN frt_min > 60 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_frt_sla_breach,
+    ROUND(100.0 * AVG(is_resolved), 1) AS pct_resolved,
+    ROUND(100.0 * AVG(is_backlog), 1) AS pct_backlog,
+    ROUND(AVG(first_response_minutes), 1) AS avg_frt_min,
+    ROUND(100.0 * AVG(frt_sla_met), 1) AS frt_sla_attainment_pct,
+    ROUND(100.0 * (1.0 - AVG(frt_sla_met)), 1) AS frt_sla_breach_pct,
     ROUND(AVG(csat_rating), 2) AS avg_csat,
-    ROUND(100.0 * SUM(CASE WHEN csat_rating >= 4 THEN 1 ELSE 0 END) / COUNT(csat_rating), 1) AS pct_satisfied_4_5,
-    SUM(CASE WHEN ticket_status = 'Open' THEN 1 ELSE 0 END) AS open_tickets
-FROM base
+    ROUND(100.0 * COUNT(csat_rating) / COUNT(*), 1) AS csat_response_rate_pct,
+    ROUND(100.0 * AVG(is_satisfied), 1) AS pct_satisfied_4_5,
+    SUM(CASE WHEN issue_type = 'bug' THEN 1 ELSE 0 END) AS bug_tickets,
+    ROUND(100.0 * AVG(is_high_urgent), 1) AS pct_high_urgent,
+    ROUND(100.0 * AVG(reopened), 1) AS pct_reopened
+FROM v_ticket_metrics
 GROUP BY month
 ORDER BY month;

@@ -1,7 +1,16 @@
-ticket_category,tickets,rated_tickets,avg_csat,pct_satisfied_4_5,pct_detractor_1_2,avg_frt_min
-Bug / Defect,174,161,2.52,13.0,49.7,59.4
-Performance & Reliability,80,76,2.54,17.1,52.6,54.5
-Account & Access,71,65,3.74,64.6,6.2,21.5
-Billing & Subscription,65,60,3.83,71.7,1.7,22.0
-How-To / Product Usage,63,56,4.14,76.8,0.0,15.3
-Feature Request,47,43,4.21,88.4,0.0,33.7
+dimension_type,category,tickets,rated_tickets,csat_response_rate_pct,avg_csat,pct_satisfied_4_5,pct_detractor_1_2,avg_frt_min,pct_high_urgent,pct_backlog,pct_reopened
+Issue type,security_concern,12458,8774,70.4,2.8,27.0,43.3,288.7,24.7,40.1,5.0
+Issue type,account_access,12609,8822,70.0,2.81,27.7,42.8,280.6,25.6,40.0,5.2
+Issue type,performance,12513,8728,69.8,2.82,27.7,42.5,284.6,25.1,39.9,5.3
+Issue type,billing_problem,12382,8640,69.8,2.83,27.8,42.2,292.7,24.6,39.7,4.9
+Issue type,bug,12349,8695,70.4,3.43,48.9,20.8,289.1,24.9,39.8,5.0
+Issue type,other,12463,8783,70.5,3.44,49.9,20.3,291.9,24.7,39.9,5.1
+Issue type,feature_request,12487,8735,70.0,3.72,60.3,12.6,293.2,25.0,40.1,5.0
+Issue type,how_to,12739,8882,69.7,3.74,60.6,11.9,291.8,25.1,39.5,4.8
+Product area,analytics_dashboard,14187,9962,70.2,3.16,39.9,30.8,289.1,24.9,40.3,5.0
+Product area,billing,14289,9922,69.4,3.2,41.2,29.9,287.1,25.0,40.4,4.7
+Product area,login_auth,14381,10025,69.7,3.2,41.3,29.6,282.6,25.1,39.9,5.2
+Product area,notifications,14099,9902,70.2,3.2,41.5,29.3,287.2,25.0,39.9,5.1
+Product area,api_integration,14350,10035,69.9,3.21,41.3,29.0,296.2,24.7,40.1,5.1
+Product area,data_export,14262,10025,70.3,3.21,41.7,29.4,289.7,25.0,39.7,5.1
+Product area,mobile_app,14432,10188,70.6,3.23,42.0,28.7,291.5,25.0,38.9,5.2
