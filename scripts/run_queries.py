@@ -151,6 +151,8 @@ def main() -> None:
                 v.first_response_minutes,
                 v.frt_target_minutes,
                 v.frt_sla_met,
+                CASE WHEN v.frt_sla_met = 0 THEN 1 ELSE 0 END AS sla_breach_flag,
+                CASE WHEN v.issue_type = 'bug' THEN 1 ELSE 0 END AS is_bug,
                 (SELECT tt.tag FROM ticket_tags tt
                   WHERE tt.ticket_id = v.ticket_id AND tt.tag_type = 'symptom') AS symptom_tag
             FROM v_ticket_metrics v
@@ -174,7 +176,8 @@ def main() -> None:
                 v.is_high_urgent,
                 v.reopened,
                 v.first_response_minutes,
-                v.frt_sla_met
+                v.frt_sla_met,
+                CASE WHEN v.frt_sla_met = 0 THEN 1 ELSE 0 END AS sla_breach_flag
             FROM v_ticket_metrics v
             JOIN ticket_tags tt ON tt.ticket_id = v.ticket_id AND tt.tag_type = 'symptom'
             WHERE v.issue_type = 'bug'

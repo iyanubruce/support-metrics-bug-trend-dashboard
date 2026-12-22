@@ -2,6 +2,8 @@
 
 Many fields below already exist as precomputed columns in `data/looker_tickets.csv` / `data/looker_bug_tags.csv` — listed here for reference and in case you connect raw tables instead. Create calculated fields in **Data source → Add field**.
 
+**Precomputed columns added to `data/looker_tickets.csv`:** `frt_sla_met`, `sla_breach_flag` (1 when `frt_sla_met = 0`), `is_bug` (1 when `issue_type = 'bug'`), `is_backlog`, `is_resolved`, `is_high_urgent`, `is_satisfied`, `is_detractor`, `csat_rating`, `csat_score`, `month`, `symptom_tag`. In `data/looker_bug_tags.csv`: `frt_sla_met`, `sla_breach_flag`, `is_satisfied`, `is_backlog`, `is_high_urgent`, `reopened`.
+
 ## Core fields
 
 | Field name | Formula (Looker Studio) | Type | Notes |
